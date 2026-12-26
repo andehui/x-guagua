@@ -1,6 +1,10 @@
 function escapeHtml(str) {
   if (!str) return '';
-  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function getUpdatedText(entry) {
@@ -23,13 +27,39 @@ function setNavLink(el, targetEntry) {
 }
 
 function getLastBatchIds() {
-  try { return JSON.parse(localStorage.getItem('ylq_last_batch_v1') || '[]'); }
-  catch (e) { return []; }
+  try {
+    return JSON.parse(localStorage.getItem('ylq_last_batch_v1') || '[]');
+  } catch (e) {
+    return [];
+  }
 }
 
 function getDetailCache() {
-  try { return JSON.parse(localStorage.getItem('ylq_detail_cache') || '{}'); }
-  catch (e) { return {}; }
+  try {
+    return JSON.parse(localStorage.getItem('ylq_detail_cache') || '{}');
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveDetailCache(cache) {
+  try {
+    // 限制缓存大小，防止 localStorage 爆掉
+    const keys = Object.keys(cache);
+    if (keys.length > 80) {
+      const keep = keys.slice(-60);
+      const newCache = {};
+      keep.forEach(k => (newCache[k] = cache[k]));
+      cache = newCache;
+    }
+    localStorage.setItem('ylq_detail_cache', JSON.stringify(cache));
+  } catch (e) {
+    // 空间不足就清空再试一次
+    try {
+      localStorage.removeItem('ylq_detail_cache');
+      localStorage.setItem('ylq_detail_cache', JSON.stringify(cache));
+    } catch (e2) {}
+  }
 }
 
 // ========== 翻译相关 ==========
@@ -47,15 +77,20 @@ async function translateText(text, targetLang = 'en') {
   if (!text || text.trim().length === 0) return '';
   const cacheKey = `${targetLang}::${text.slice(0, 300)}`;
   if (translationCache.has(cacheKey)) return translationCache.get(cacheKey);
+
   try {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
     const res = await fetch(url);
     const data = await res.json();
     if (Array.isArray(data) && Array.isArray(data[0])) {
       const translated = data[0].map(item => item[0]).join('');
-      if (translated) { translationCache.set(cacheKey, translated); return translated; }
+      if (translated) {
+        translationCache.set(cacheKey, translated);
+        return translated;
+      }
     }
   } catch (e) {}
+
   try {
     const mmUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 500))}&langpair=zh-CN|${targetLang}`;
     const mmRes = await fetch(mmUrl);
@@ -66,6 +101,7 @@ async function translateText(text, targetLang = 'en') {
       return result;
     }
   } catch (e) {}
+
   return null;
 }
 
@@ -85,18 +121,26 @@ async function handleTranslateClick(e) {
   btn.textContent = '翻译中...';
   const translated = await translateText(text, getUserTargetLang());
   btn.classList.remove('loading');
+
   if (translated) {
-    box.innerHTML = `<div class="trans-label"><span>Translated</span><span class="show-original">显示原文</span></div><div>${escapeHtml(translated)}</div>`;
+    box.innerHTML = `
+      <div class="trans-label">
+        <span>Translated</span>
+        <span class="show-original">显示原文</span>
+      </div>
+      <div>${escapeHtml(translated)}</div>
+    `;
     box.style.display = 'block';
     box.dataset.translated = '1';
     btn.textContent = '🌐 收起翻译';
+
     box.querySelector('.show-original')?.addEventListener('click', () => {
       box.style.display = 'none';
       btn.textContent = '🌐 翻译';
     });
   } else {
     btn.textContent = '翻译失败';
-    setTimeout(() => btn.textContent = '🌐 翻译', 2000);
+    setTimeout(() => (btn.textContent = '🌐 翻译'), 2000);
   }
 }
 
@@ -107,8 +151,10 @@ function renderDetail(entry) {
   const nextEl = document.getElementById('nextPost');
 
   // 去掉顶部标题
-  titleEl.textContent = '';
-  titleEl.style.display = 'none';
+  if (titleEl) {
+    titleEl.textContent = '';
+    titleEl.style.display = 'none';
+  }
   document.title = (entry.person || '详情') + ' · 娱乐圈吃🍉🍉';
 
   const updatedText = getUpdatedText(entry);
@@ -116,7 +162,9 @@ function renderDetail(entry) {
   const categoryHtml = entry.category ? `<span>·</span><span>${escapeHtml(entry.category)}</span>` : '';
 
   const publishTime = entry.date || entry.updated || entry.update || '';
-  const publishHtml = publishTime ? `<div class="detail-publish" style="margin-top:12px; font-size:0.85rem; color:#888;">发布时间：${escapeHtml(publishTime)}</div>` : '';
+  const publishHtml = publishTime
+    ? `<div class="detail-publish">发布时间：${escapeHtml(publishTime)}</div>`
+    : '';
 
   container.innerHTML = `
     <div class="detail-meta">
@@ -140,6 +188,7 @@ function renderDetail(entry) {
     translateBtn.addEventListener('click', handleTranslateClick);
   }
 
+  // 上下篇
   const batchIds = getLastBatchIds();
   const cache = getDetailCache();
   const currentId = String(entry.id);
@@ -162,12 +211,14 @@ function renderDetail(entry) {
       const url = window.location.href;
       const title = entry.person || '吃瓜';
       if (navigator.share) {
-        try { await navigator.share({ title, url }); } catch (e) {}
+        try {
+          await navigator.share({ title, url });
+        } catch (e) {}
       } else {
         try {
           await navigator.clipboard.writeText(url);
           shareBtn.textContent = '已复制';
-          setTimeout(() => shareBtn.textContent = '↗', 1500);
+          setTimeout(() => (shareBtn.textContent = '↗'), 1500);
         } catch (e) {
           prompt('复制链接', url);
         }
@@ -179,32 +230,52 @@ function renderDetail(entry) {
 function parseCSV(text) {
   const cleanText = text.replace(/^\uFEFF/, '');
   const records = [];
-  let row = [], current = '', inQuotes = false;
+  let row = [];
+  let current = '';
+  let inQuotes = false;
+
   for (let i = 0; i < cleanText.length; i++) {
     const c = cleanText[i];
     if (c === '"') {
-      if (inQuotes && cleanText[i + 1] === '"') { current += '"'; i++; }
-      else inQuotes = !inQuotes;
+      if (inQuotes && cleanText[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
     } else if (c === ',' && !inQuotes) {
-      row.push(current); current = '';
+      row.push(current);
+      current = '';
     } else if ((c === '\n' || c === '\r') && !inQuotes) {
       if (c === '\r' && cleanText[i + 1] === '\n') i++;
       row.push(current);
       if (row.some(cell => cell.trim() !== '')) records.push(row);
-      row = []; current = '';
-    } else current += c;
+      row = [];
+      current = '';
+    } else {
+      current += c;
+    }
   }
-  if (current || row.length) { row.push(current); if (row.some(c => c.trim())) records.push(row); }
+
+  if (current || row.length) {
+    row.push(current);
+    if (row.some(c => c.trim())) records.push(row);
+  }
+
   if (records.length < 2) return [];
+
   const headers = records[0].map(h => h.trim());
-  return records.slice(1).map(r => {
-    if (r.length < headers.length) return null;
-    const obj = {};
-    headers.forEach((h, idx) => obj[h] = (r[idx] || '').trim());
-    obj.sources = obj.sources ? obj.sources.split('|').map(s => s.trim()).filter(Boolean) : [];
-    obj.tags = obj.tags ? obj.tags.split('|').map(s => s.trim()).filter(Boolean) : [];
-    return obj;
-  }).filter(Boolean);
+  return records
+    .slice(1)
+    .map(r => {
+      if (r.length < headers.length) return null;
+      const obj = {};
+      headers.forEach((h, idx) => (obj[h] = (r[idx] || '').trim()));
+      obj.sources = obj.sources ? obj.sources.split('|').map(s => s.trim()).filter(Boolean) : [];
+      obj.tags = obj.tags ? obj.tags.split('|').map(s => s.trim()).filter(Boolean) : [];
+      return obj;
+    })
+    .filter(Boolean);
 }
 
 async function loadDetail() {
@@ -218,42 +289,80 @@ async function loadDetail() {
     return;
   }
 
+  // 1. 优先读缓存（秒开）
   const cache = getDetailCache();
   if (cache[id]) {
     renderDetail(cache[id]);
     return;
   }
 
-  titleEl.textContent = '加载中...';
+  if (titleEl) titleEl.textContent = '加载中...';
   container.innerHTML = '<div class="no-results">正在加载...</div>';
 
+  // 2. 设置超时提示
+  let timeoutId = setTimeout(() => {
+    if (container.innerHTML.includes('正在加载')) {
+      container.innerHTML = `
+        <div class="no-results">
+          加载时间较长，请稍候...<br>
+          <small style="color:#888;margin-top:8px;display:block;">数据文件较大，网络较慢时会需要一些时间</small>
+        </div>
+      `;
+    }
+  }, 3500);
+
   try {
-    const res = await fetch('data.csv');
+    const controller = new AbortController();
+    const fetchTimeout = setTimeout(() => controller.abort(), 15000); // 最多等15秒
+
+    const res = await fetch('data.csv', { signal: controller.signal });
+    clearTimeout(fetchTimeout);
+
+    if (!res.ok) throw new Error('网络请求失败');
+
     const text = await res.text();
     const entries = parseCSV(text);
     const entry = entries.find(e => String(e.id) === String(id));
 
+    clearTimeout(timeoutId);
+
     if (!entry) {
       container.innerHTML = '<div class="no-results">未找到该条目</div>';
-      titleEl.textContent = '未找到';
+      if (titleEl) titleEl.textContent = '未找到';
       return;
     }
 
-    try {
-      cache[String(entry.id)] = entry;
-      localStorage.setItem('ylq_detail_cache', JSON.stringify(cache));
-    } catch (e) {}
+    // 写入缓存
+    cache[String(entry.id)] = entry;
+    saveDetailCache(cache);
 
     renderDetail(entry);
   } catch (e) {
-    container.innerHTML = '<div class="no-results">加载失败，请检查网络</div>';
+    clearTimeout(timeoutId);
+    console.error(e);
+
+    if (e.name === 'AbortError') {
+      container.innerHTML = `
+        <div class="no-results">
+          加载超时<br>
+          <small style="color:#888;margin-top:8px;display:block;">请检查网络后刷新重试</small>
+        </div>
+      `;
+    } else {
+      container.innerHTML = `
+        <div class="no-results">
+          加载失败，请检查网络<br>
+          <small style="color:#888;margin-top:8px;display:block;">${escapeHtml(e.message || '')}</small>
+        </div>
+      `;
+    }
   }
 }
 
+// 启动
 loadDetail();
 
-
-
+// 侧边栏吸顶逻辑
 function updateStickyRails() {
   const rails = document.querySelectorAll('.left-rail, .right-rail');
   const vh = window.innerHeight;
