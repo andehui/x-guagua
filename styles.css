@@ -460,6 +460,7 @@ footer {
   color: var(--accent);
 }
 
+/* ========== 详情页样式（对齐 X 正文） ========== */
 .detail-article {
   background: transparent;
   border: none;
@@ -467,9 +468,46 @@ footer {
   padding: 16px;
 }
 
-.detail-article .content {
+.detail-meta {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.detail-summary,
+.detail-content {
   font-size: 15px;
-  line-height: 1.6;
+  line-height: 20px;          /* X 帖子正文常用行高 */
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--text);
+}
+
+.detail-summary {
+  margin-bottom: 0.75rem;
+}
+
+.detail-content {
+  margin: 1rem 0;
+  white-space: pre-wrap;
+}
+
+.detail-tags {
+  margin-top: 16px;
+  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.detail-publish {
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: #888;
 }
 
 .no-results {
@@ -794,43 +832,25 @@ header {
   background: #333;
   flex-shrink: 0;
 }
-.x-avatar.placeholder {
-  background: #2a2a2a;
-  border: 1px dashed #444;
-}
 
 .x-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
+
 .x-name {
-  font-weight: 700;
   font-size: 15px;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .x-handle {
   font-size: 13px;
   color: var(--muted);
-}
-
-.detail-header {
-  display: flex;
-  align-items: center;
-  padding: 0.8rem 1rem;
-  position: relative;
-}
-
-@media (min-width: 1100px) {
-  .main-feed main {
-    padding: 0 1rem 2rem;
-  }
-}
-
-@media (min-width: 1100px) {
-  #refreshBtn {
-    display: none !important;
-  }
 }
 
 .view-count-line {
@@ -919,16 +939,16 @@ header {
   font-size: 16px;
   font-weight: 700;
   line-height: 1;
-  
-  
-  /* 右侧两个 Top 卡片统一大小 */
+}
+
+/* 右侧两个 Top 卡片统一大小 */
 .side-card {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 12px 16px;
   margin-bottom: 12px;
-  min-height: 320px;          /* 强制两个格子一样高，可按需微调 */
+  min-height: 320px;
   display: flex;
   flex-direction: column;
 }
@@ -956,6 +976,4 @@ header {
 
 .hot-search-item:hover {
   text-decoration: underline;
-}
-  
 }
