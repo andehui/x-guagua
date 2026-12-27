@@ -668,9 +668,17 @@ header {
   }
 }
 
+/* 默认（窄屏）隐藏左右栏 */
 .left-rail,
 .right-rail {
   display: none;
+}
+
+/* 手机/平板强制隐藏右侧推荐，避免跑到左边 */
+@media (max-width: 1099px) {
+  .right-rail {
+    display: none !important;
+  }
 }
 
 .x-layout {
