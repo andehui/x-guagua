@@ -4,7 +4,23 @@
 // 3. 注册 Service Worker 做资源缓存
 
 const PAGE_SIZE = 50;
-const BATCH_COUNT = 29;
+let BATCH_COUNT = 29; // 启动时自动探测真实最大值
+
+// 自动探测最大批次号（存在 batch_XX.json 即计入）
+async function detectBatchCount() {
+  let max = 0;
+  for (let i = 60; i >= 0; i--) {
+    try {
+      const res = await fetch(`data/batch_${String(i).padStart(2, '0')}.json`, { method: 'HEAD', cache: 'no-store' });
+      if (res.ok) {
+        max = i + 1;
+        break;
+      }
+    } catch {}
+  }
+  if (max > 0) BATCH_COUNT = max;
+  return BATCH_COUNT;
+}
 
 const DB_NAME = 'ylq_db';
 const DB_VERSION = 1;
@@ -257,7 +273,8 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  await detectBatchCount();
   loadData();
   const refreshBtn = document.getElementById('refreshBtn');
   if (refreshBtn) refreshBtn.addEventListener('click', () => loadData(true));
