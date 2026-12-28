@@ -4,7 +4,7 @@
 const DB_NAME = 'ylq_db';
 const DB_VERSION = 1;
 const STORE_DETAIL = 'details';
-const BATCH_COUNT = 27;
+const BATCH_COUNT = 29;
 
 let dbPromise = null;
 
