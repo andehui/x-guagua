@@ -4,23 +4,7 @@
 const DB_NAME = 'ylq_db';
 const DB_VERSION = 1;
 const STORE_DETAIL = 'details';
-let BATCH_COUNT = 29; // 启动时自动探测真实最大值
-
-// 自动探测最大批次号
-async function detectBatchCount() {
-  let max = 0;
-  for (let i = 60; i >= 0; i--) {
-    try {
-      const res = await fetch(`data/batch_${String(i).padStart(2, '0')}.json`, { method: 'HEAD', cache: 'no-store' });
-      if (res.ok) {
-        max = i + 1;
-        break;
-      }
-    } catch {}
-  }
-  if (max > 0) BATCH_COUNT = max;
-  return BATCH_COUNT;
-}
+const BATCH_COUNT = 27;
 
 let dbPromise = null;
 
@@ -193,7 +177,6 @@ async function findEntryInBatches(id) {
 }
 
 async function loadDetail() {
-  await detectBatchCount();
   const params = new URLSearchParams(window.location.search);
   const id = params.get('id');
   const container = document.getElementById('detailContent');
