@@ -1,5 +1,6 @@
-// ========== 优化版 detail.js ==========
+// ========== 优化版 detail.js（最终版） ==========
 // 使用 IndexedDB 优先读取，未命中时再从 JSON 批次查找
+// 系统默认语言翻译 + 更稳定的翻译接口
 
 const DB_NAME = 'ylq_db';
 const DB_VERSION = 1;
@@ -52,7 +53,11 @@ async function idbPutDetails(entries) {
 
 function escapeHtml(str) {
   if (!str) return '';
-  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function getUpdatedText(entry) {
@@ -106,7 +111,6 @@ function renderDetail(entry) {
   const translateBtn = container.querySelector('.translate-btn');
   if (translateBtn) translateBtn.addEventListener('click', handleTranslateClick);
 
-  // 上下篇简单处理（可后续增强）
   setNavLink(prevEl, null);
   setNavLink(nextEl, null);
 }
@@ -120,10 +124,10 @@ function getUserTargetLang() {
   // 取主语言码（vi-VN → vi，zh-CN → zh，en-US → en）
   const primary = lang.split('-')[0];
 
-  // 中文特殊处理（Google翻译对 zh-CN 支持最好）
+  // 中文特殊处理
   if (primary === 'zh') return 'zh-CN';
 
-  // 其他语言直接返回主语言码（支持越南语 vi、泰语 th、印尼语 id、马来语 ms 等）
+  // 其他语言直接返回主语言码
   return primary || 'en';
 }
 
@@ -131,15 +135,25 @@ async function translateText(text, targetLang = 'en') {
   if (!text) return '';
   const key = `${targetLang}::${text.slice(0, 300)}`;
   if (translationCache.has(key)) return translationCache.get(key);
+
   try {
-    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
+    // 使用目前更稳定的 client=dict-chrome-ex
+    const url = `https://translate.googleapis.com/translate_a/single?client=dict-chrome-ex&sl=zh-CN&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
+    
     const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    
     const data = await res.json();
     if (data?.[0]) {
       const t = data[0].map(i => i[0]).join('');
-      if (t) { translationCache.set(key, t); return t; }
+      if (t) {
+        translationCache.set(key, t);
+        return t;
+      }
     }
-  } catch {}
+  } catch (err) {
+    console.warn('翻译失败:', err);
+  }
   return null;
 }
 
