@@ -52,7 +52,7 @@ async function idbPutDetails(entries) {
 
 function escapeHtml(str) {
   if (!str) return '';
-  return String(str).replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"');
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function getUpdatedText(entry) {
@@ -112,13 +112,21 @@ function renderDetail(entry) {
 }
 
 const translationCache = new Map();
+
 function getUserTargetLang() {
-  const lang = (navigator.language || 'en').toLowerCase();
-  if (lang.startsWith('zh')) return 'zh';
-  if (lang.startsWith('ja')) return 'ja';
-  if (lang.startsWith('ko')) return 'ko';
-  return 'en';
+  // 获取系统语言，兼容各种浏览器
+  const lang = (navigator.language || navigator.userLanguage || 'en').toLowerCase();
+  
+  // 取主语言码（vi-VN → vi，zh-CN → zh，en-US → en）
+  const primary = lang.split('-')[0];
+
+  // 中文特殊处理（Google翻译对 zh-CN 支持最好）
+  if (primary === 'zh') return 'zh-CN';
+
+  // 其他语言直接返回主语言码（支持越南语 vi、泰语 th、印尼语 id、马来语 ms 等）
+  return primary || 'en';
 }
+
 async function translateText(text, targetLang = 'en') {
   if (!text) return '';
   const key = `${targetLang}::${text.slice(0, 300)}`;
@@ -134,6 +142,7 @@ async function translateText(text, targetLang = 'en') {
   } catch {}
   return null;
 }
+
 async function handleTranslateClick(e) {
   const btn = e.currentTarget;
   const text = btn.dataset.text || '';
