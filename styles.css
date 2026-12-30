@@ -500,13 +500,14 @@ footer {
   align-items: center;
 }
 
-.detail-summary,
+..detail-summary,
 .detail-content {
   font-size: 15px;
-  line-height: 20px;
+  line-height: 1.5;
   font-weight: 400;
   letter-spacing: normal;
   color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 .detail-summary {
@@ -515,7 +516,15 @@ footer {
 
 .detail-content {
   margin: 1rem 0;
-  white-space: pre-wrap;
+}
+
+/* 大段落之间留空（对齐推特） */
+.detail-content p {
+  margin: 0 0 1.1em 0;
+}
+
+.detail-content p:last-child {
+  margin-bottom: 0;
 }
 
 .detail-tags {
