@@ -683,7 +683,6 @@ header {
   width: 44px;
   height: 44px;
   font-size: 1.5rem;
-  cursor: pointer;
   padding: 0;
   line-height: 1;
   display: flex;
@@ -691,6 +690,41 @@ header {
   justify-content: center;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   color: var(--text);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#refreshBtn:active {
+  transform: scale(0.88);
+}
+
+#refreshBtn.spinning {
+  animation: refreshSpin 0.7s linear infinite;
+  pointer-events: none;
+}
+
+#refreshBtn.bounce {
+  animation: refreshBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes refreshSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes refreshBounce {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(0.82); }
+  55%  { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@media (min-width: 960px) {
+  #refreshBtn {
+    right: max(2rem, calc((100% - 900px) / 2 + 10rem));
+    top: 2.4rem;
+  }
 }
 
 @media (min-width: 960px) {
