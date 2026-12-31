@@ -6,7 +6,7 @@
 // 5. 注册 Service Worker
 
 const PAGE_SIZE = 50;
-const BATCH_COUNT = 31;
+const BATCH_COUNT = 32;
 
 const DB_NAME = 'ylq_db';
 const DB_VERSION = 1;
