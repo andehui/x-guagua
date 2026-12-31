@@ -406,8 +406,30 @@ document.addEventListener('DOMContentLoaded', () => {
     loadData();
   }
 
+  // ========== 刷新按钮动效 ==========
   const refreshBtn = document.getElementById('refreshBtn');
-  if (refreshBtn) refreshBtn.addEventListener('click', () => loadData(true));
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', async () => {
+      // 防止重复点击
+      if (refreshBtn.classList.contains('spinning')) return;
+
+      // 点击瞬间弹跳反馈
+      refreshBtn.classList.add('bounce');
+      setTimeout(() => refreshBtn.classList.remove('bounce'), 450);
+
+      // 开始旋转
+      refreshBtn.classList.add('spinning');
+
+      try {
+        await loadData(true);
+      } finally {
+        // 加载结束后再多转一会儿，手感更自然
+        setTimeout(() => {
+          refreshBtn.classList.remove('spinning');
+        }, 600);
+      }
+    });
+  }
 
   // 下拉刷新
   let startY = 0;
